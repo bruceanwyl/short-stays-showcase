@@ -62,8 +62,8 @@ Read the [architecture and lifecycle](docs/architecture.md), [permission matrix]
 
 ## Scope and authorship
 
-Bruce Anwyl directed the product design, architecture and review. AI assistance contributed to implementation, testing, documentation and the original illustrations. This portfolio snapshot demonstrates booking logic and local workflows. Production use would require real identity management, payment integration, deployment security, operational monitoring and independent review.
+The demonstration covers local booking workflows, shared inventory and property management. Production use requires real identity management, payment integration, deployment security, operational monitoring and independent review.
+
+Product architecture and design: Bruce Anwyl. Implementation, verification and artwork use AI-assisted development.
 
 Application code and original artwork © Bruce Anwyl. All rights reserved. No open-source licence is granted for the application. See [third-party notices](THIRD_PARTY_NOTICES.md) for separately licensed material.
-
-AI assistance · by-tigger

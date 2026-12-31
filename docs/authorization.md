@@ -11,7 +11,7 @@ The sign-in screen selects fictional accounts on localhost. Never expose these s
 
 [AuthorizationServiceProvider](../backend/app/Providers/AuthorizationServiceProvider.php) returns true from Gate::before for the exact super-admin role and null otherwise. Ordinary requests fall through to Spatie and Laravel model policies. Morgan Reed has no explicit permission grants. [StaffAccess](../backend/app/Authorization/StaffAccess.php) evaluates each configured capability and each property through Gate. The login and me responses include properties, permissions and manage_master. Property navigation reloads the staff page so selections and records cannot carry across hotels.
 
-The original manager, receptionist and administrator belong to Alder & Tide. Rowan Vale has the same manager role and only Juniper House membership. Global overrides do not imply a membership row. Staff listings show explicit members of the selected hotel. Administrators cannot edit their own role, grant or revoke master, or edit accounts shared with another property. A master can grant and revoke super-admin on another member. Role assignments remain global per account.
+The seeded manager, receptionist and administrator belong to Alder & Tide. Rowan Vale has the same manager role and only Juniper House membership. Global overrides do not imply a membership row. Staff listings show explicit members of the selected hotel. Administrators cannot edit their own role, grant or revoke master, or edit accounts shared with another property. A master can grant and revoke super-admin on another member. Role assignments remain global per account.
 
 ## Permission matrix
 
