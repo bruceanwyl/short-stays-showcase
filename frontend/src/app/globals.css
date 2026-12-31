@@ -1,0 +1,613 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+:root {
+  --background: #f8f7f3;
+  --foreground: #203b32;
+  --card: #fff;
+  --card-foreground: #203b32;
+  --popover: #fff;
+  --popover-foreground: #203b32;
+  --border: #dce2da;
+  --input: #b5c0b4;
+  --ring: #728f7d;
+  --primary: #31564a;
+  --primary-foreground: #fff;
+  --secondary: #e5ede6;
+  --secondary-foreground: #203b32;
+  --muted: #edf1eb;
+  --muted-foreground: #52655a;
+  --accent: #e4eee5;
+  --accent-foreground: #203b32;
+  --destructive: #b4232b;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+a {
+  color: inherit;
+}
+.serif {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.shell {
+  max-width: 1260px;
+  margin: auto;
+  padding: 0 28px;
+}
+.panel {
+  border: 1px solid #dce2da;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 45px -28px #172c1f60;
+}
+.field-label {
+  font-size: 12px;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+  color: #52655a;
+}
+.select {
+  border: 1px solid #b5c0b4;
+  border-radius: 6px;
+  background: white;
+  padding: 9px 12px;
+  min-height: 44px;
+  width: 100%;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #dce2da;
+  padding: 5px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pill.held {
+  background: #fff2cc;
+  color: #855a00;
+}
+.pill.confirmed {
+  background: #e3f2e6;
+  color: #24643b;
+}
+.pill.cancelled,
+.pill.expired {
+  background: #f1eeeb;
+  color: #776761;
+}
+.hero-photo {
+  aspect-ratio: 1.68;
+  object-fit: cover;
+  width: 100%;
+  border-radius: 14px;
+  display: block;
+}
+.section-title {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.domain-note {
+  font-size: 12px;
+  color: #64756d;
+}
+.admin-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.admin-table th,
+.admin-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #e5e8e3;
+  vertical-align: middle;
+}
+.admin-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5a6a61;
+  font-weight: 700;
+}
+.calendar-cell {
+  min-width: 70px;
+  text-align: center;
+  border-radius: 7px;
+  padding: 6px 2px;
+  background: #edf5eb;
+}
+.calendar-cell.partial {
+  background: #fff3d6;
+}
+.calendar-cell.full {
+  background: #f7dedc;
+}
+@media (max-width: 640px) {
+  .shell {
+    padding: 0 16px;
+  }
+  .hero-photo {
+    aspect-ratio: 1.2;
+  }
+}
+
+/* Compact, two-month live booking calendar; adapts to the widget width. */
+.stay-calendar {
+  margin-top: 20px;
+  container-type: inline-size;
+}
+.stay-calendar-top,
+.stay-calendar-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.stay-calendar-top {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+.stay-calendar-toolbar {
+  margin: 6px -3px 5px;
+}
+.stay-calendar-months {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  user-select: none;
+  transition: opacity 0.2s;
+}
+.stay-calendar-months.loading {
+  opacity: 0.55;
+}
+.stay-month {
+  min-width: 0;
+}
+.stay-month-title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 0 9px;
+}
+.stay-weekdays,
+.stay-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.stay-weekdays {
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  color: #697a70;
+}
+.stay-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 43px;
+  border: 0;
+  border-radius: 6px;
+  background: #f8faf7;
+  color: #203b32;
+  padding: 4px 1px;
+  line-height: 1.05;
+  transition: background 0.12s;
+}
+.stay-day-number {
+  font-size: 13px;
+  font-weight: 600;
+}
+.stay-day-price {
+  font-size: 10px;
+  min-height: 10px;
+  margin-top: 3px;
+  color: inherit;
+  opacity: 0.76;
+}
+.stay-day.empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+.stay-day.past,
+.stay-day.unloaded,
+.stay-day.outside {
+  background: transparent;
+  color: #b4bdb6;
+}
+.stay-day.unavailable {
+  background: #e7eae7;
+  color: #89958d;
+  text-decoration: line-through;
+}
+.stay-day.departure-only {
+  background: #e2ebe4;
+  color: #31564a;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px #a2b8a7;
+}
+.stay-day.los-blocked {
+  background: transparent;
+  color: #b4bdb6;
+}
+.stay-day.today .stay-day-number {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stay-day:focus-visible {
+  outline: 2px solid #31564a;
+  outline-offset: 1px;
+}
+.stay-day:not(:disabled):hover {
+  background: #e0ece2;
+}
+.stay-day.range-start,
+.stay-day.range-end {
+  background: #31564a !important;
+  color: white;
+  text-decoration: none;
+  border-right: 0;
+}
+.stay-day.range-start {
+  border-radius: 7px 0 0 7px;
+}
+.stay-day.range-end {
+  border-radius: 0 7px 7px 0;
+}
+.stay-day.range-inside {
+  background: #dceade !important;
+  border-radius: 0;
+  color: #244535;
+}
+.stay-day.range-preview {
+  background: #e9f0e6 !important;
+  border-radius: 0;
+}
+.stay-day.range-preview-end {
+  background: #e1ece1 !important;
+  box-shadow: inset 0 0 0 1px #abc2ad;
+  border-radius: 0 7px 7px 0;
+}
+.stay-rule-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  right: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #bc944d;
+}
+.stay-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 10px;
+  color: #61736a;
+  margin-top: 9px;
+}
+.stay-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.legend-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.legend-swatch.available {
+  background: #f8faf7;
+  border: 1px solid #cfd7cf;
+}
+.legend-swatch.unavailable {
+  background: #e7eae7;
+}
+.legend-swatch.rules {
+  background: #bc944d;
+  border-radius: 50%;
+  height: 5px;
+  width: 5px;
+}
+.stay-calendar-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 14px;
+  border-top: 1px solid #dce2da;
+  border-bottom: 1px solid #dce2da;
+  padding: 13px 0;
+  font-size: 13px;
+}
+.stay-summary-meta {
+  display: block;
+  font-size: 11px;
+  color: #61736a;
+  margin-top: 5px;
+}
+.calendar-alert {
+  font-size: 12px;
+  background: #f8eed4;
+  color: #795618;
+  border: 1px solid #e4d3a3;
+  border-radius: 6px;
+  padding: 8px;
+  margin: 8px 0;
+}
+.calendar-alert button {
+  text-decoration: underline;
+}
+@container (min-width:430px) {
+  .stay-calendar-months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stay-day {
+    min-height: 41px;
+  }
+}
+
+.stay-day.limited {
+  background: #fbf1d9;
+  color: #785c2c;
+}
+.legend-swatch.limited {
+  background: #fbf1d9;
+  border: 1px solid #e2cf9c;
+}
+
+/* Semantic cancellation tones; label and icon supplement color. */
+.policy-full_refund {
+  color: #176b36;
+}
+.policy-partial_refund {
+  color: #9a6200;
+}
+.policy-non_refundable {
+  color: #b4232b;
+}
+.policy-row-missed {
+  color: #78847c;
+  text-decoration: line-through;
+}
+.policy-row-active {
+  border-left: 3px solid currentColor;
+  background: #f7f9f6;
+}
+.policy-grace {
+  border-left: 3px solid #176b36;
+  background: #edf8ef;
+  color: #185c32;
+}
+
+/* Admin theme: semantic shadcn variables apply to Radix portals as well as the
+   staff page. The .dark class exists only while an admin route is mounted. */
+:root {
+  --success-bg: #e3f2e6;
+  --success-fg: #24643b;
+  --warning-bg: #fff3d6;
+  --warning-fg: #855a00;
+  --error-bg: #f7dedc;
+  --error-fg: #b4232b;
+  --inventory-available-bg: #f1f5ef;
+  --inventory-available-fg: #4b6451;
+  --inventory-confirmed-bg: #d1fae5;
+  --inventory-confirmed-fg: #064e3b;
+  --inventory-held-bg: #fef3c7;
+  --inventory-held-fg: #78350f;
+  --inventory-shared-bg: #e2e8f0;
+  --inventory-shared-fg: #1e293b;
+  --inventory-maintenance-bg: #ffe4e6;
+  --inventory-maintenance-fg: #881337;
+  --inventory-mixed-bg: #ede9fe;
+  --inventory-mixed-fg: #4c1d95;
+}
+html[data-admin-theme="dark"] {
+  color-scheme: dark;
+  --background: #121b18;
+  --foreground: #e8f0eb;
+  --card: #1d2924;
+  --card-foreground: #e8f0eb;
+  --popover: #23312a;
+  --popover-foreground: #e8f0eb;
+  --primary: #a4d5b8;
+  --primary-foreground: #132b20;
+  --secondary: #2c3e34;
+  --secondary-foreground: #dceee0;
+  --muted: #283730;
+  --muted-foreground: #b2c2b7;
+  --accent: #344a3d;
+  --accent-foreground: #edf7ee;
+  --border: #3b4e43;
+  --input: #53685c;
+  --ring: #8bc4a4;
+  --destructive: #f28c92;
+  --success-bg: #203b2b;
+  --success-fg: #a4e4b6;
+  --warning-bg: #463821;
+  --warning-fg: #f4d391;
+  --error-bg: #48252a;
+  --error-fg: #ffb0b3;
+  --inventory-available-bg: #25372d;
+  --inventory-available-fg: #b6ccb9;
+  --inventory-confirmed-bg: #164733;
+  --inventory-confirmed-fg: #b2f4cd;
+  --inventory-held-bg: #50401d;
+  --inventory-held-fg: #fde5a2;
+  --inventory-shared-bg: #394451;
+  --inventory-shared-fg: #dce5f2;
+  --inventory-maintenance-bg: #502b36;
+  --inventory-maintenance-fg: #ffc3cc;
+  --inventory-mixed-bg: #42345c;
+  --inventory-mixed-fg: #e6d6fc;
+}
+html[data-admin-theme] .panel {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--card-foreground);
+}
+html[data-admin-theme] .field-label,
+html[data-admin-theme] .domain-note,
+html[data-admin-theme] .admin-table th {
+  color: var(--muted-foreground);
+}
+html[data-admin-theme] .admin-table th,
+html[data-admin-theme] .admin-table td {
+  border-color: var(--border);
+}
+html[data-admin-theme] .pill {
+  border-color: var(--border);
+}
+html[data-admin-theme] .pill.held,
+html[data-admin-theme] .calendar-cell.partial {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+html[data-admin-theme] .pill.confirmed,
+html[data-admin-theme] .calendar-cell {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+html[data-admin-theme] .calendar-cell.full {
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+html[data-admin-theme] .pill.cancelled,
+html[data-admin-theme] .pill.expired {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+html[data-admin-theme] .policy-full_refund {
+  color: var(--success-fg);
+}
+html[data-admin-theme] .policy-partial_refund {
+  color: var(--warning-fg);
+}
+html[data-admin-theme] .policy-non_refundable {
+  color: var(--error-fg);
+}
+html[data-admin-theme] .policy-row-missed {
+  color: var(--muted-foreground);
+}
+html[data-admin-theme] .policy-row-active {
+  background: var(--muted);
+}
+html[data-admin-theme] .policy-grace {
+  background: var(--success-bg);
+  color: var(--success-fg);
+  border-color: var(--success-fg);
+}
+.status-success {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.status-success-text {
+  color: var(--success-fg);
+}
+.status-warning-text {
+  color: var(--warning-fg);
+}
+.status-error-text {
+  color: var(--error-fg);
+}
+.inventory-available {
+  background: var(--inventory-available-bg);
+  color: var(--inventory-available-fg);
+}
+.inventory-confirmed {
+  background: var(--inventory-confirmed-bg);
+  color: var(--inventory-confirmed-fg);
+}
+.inventory-held {
+  background: var(--inventory-held-bg);
+  color: var(--inventory-held-fg);
+}
+.inventory-shared {
+  background: var(--inventory-shared-bg);
+  color: var(--inventory-shared-fg);
+}
+.inventory-maintenance {
+  background: var(--inventory-maintenance-bg);
+  color: var(--inventory-maintenance-fg);
+}
+.inventory-mixed {
+  background: var(--inventory-mixed-bg);
+  color: var(--inventory-mixed-fg);
+}
+/* Give the admin content breathing room below the title bar on both themes. */
+html[data-admin-theme] main.shell {
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+@media (max-width: 640px) {
+  html[data-admin-theme] main.shell {
+    padding-top: 18px;
+    padding-bottom: 24px;
+  }
+}

@@ -1,0 +1,75 @@
+<?php
+
+use App\Domain\Pricing;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+
+it('CreationThroughPublicationAndWindowMaintenance', function () {
+    $manager = User::where('email', 'manager@alder.example')->firstOrFail();
+    $reception = User::where('email', 'receptionist@alder.example')->firstOrFail();
+    $d = fn ($i) => CarbonImmutable::now('Asia/Bangkok')->addDays($i)->toDateString();
+    Sanctum::actingAs($reception);
+    $this->postJson('/api/admin/properties/alder-and-tide/pools', [])->assertForbidden();
+    $this->postJson('/api/admin/properties/alder-and-tide/policies', [])->assertForbidden();
+    Sanctum::actingAs($manager);
+    $pool = $this->postJson('/api/admin/properties/alder-and-tide/pools', ['name' => 'New synthetic villa pool', 'capacity' => 3])->assertOk()->json('id');
+    $policy = $this->postJson('/api/admin/properties/alder-and-tide/policies', ['name' => 'New fixture policy', 'rules' => ['tiers' => [['days' => 7, 'refund_bps' => 10000], ['days' => 0, 'refund_bps' => 0]], 'grace_hours' => 24, 'grace_threshold_hours' => 72]])->assertOk()->json('id');
+    $base = ['name' => 'New synthetic villa', 'description' => 'New listing from wizard', 'resource_pool_id' => $pool, 'tokens_required' => 2, 'base_nightly_cents' => 12000, 'basis' => 'per_room', 'cancellation_policy_id' => $policy, 'min_stay' => 1, 'max_stay' => 10];
+    $rates = [['start_date' => $d(5), 'nightly_cents' => 12000, 'extra_guest_cents' => 1500, 'included_guests' => 2, 'min_stay' => 1, 'max_stay' => 10], ['start_date' => $d(7), 'nightly_cents' => 18000, 'extra_guest_cents' => 2000, 'included_guests' => 3, 'min_stay' => 1, 'max_stay' => 10]];
+    $id = $this->postJson('/api/admin/properties/alder-and-tide/rooms', [...$base, 'pricing_config' => ['max_advance_booking_days' => 20, 'bookable_until_date' => $d(12), 'base_rates' => $rates, 'max_guests' => 4, 'address' => '42 Fictional Palm Lane', 'locality' => 'Alder Coast (fictional)', 'redact_address' => true, 'sleeping_spaces' => [['name' => 'Bedroom 1', 'beds' => [['type' => 'queen', 'quantity' => 1]]]], 'amenities' => ['Wi-Fi']]])->assertOk()->json('id');
+    $this->assertDatabaseMissing('daily_rates', ['room_type_id' => $id, 'night' => $d(4)]);
+    $this->assertDatabaseHas('daily_rates', ['room_type_id' => $id, 'night' => $d(7), 'nightly_cents' => 18000, 'included_guests' => 3]);
+    $this->getJson('/api/properties/alder-and-tide/rooms')->assertJsonMissing(['id' => $id]);
+    $this->patchJson("/api/admin/properties/alder-and-tide/rooms/$id/publication", ['published' => true])->assertOk();
+    $this->getJson('/api/properties/alder-and-tide/rooms')->assertJsonFragment(['id' => $id])->assertJsonMissing(['street_address' => '42 Fictional Palm Lane']);
+    $cal = fn ($a, $b) => '/api/properties/alder-and-tide/calendar?'.http_build_query(['room_id' => $id, 'start_date' => $d($a), 'end_date' => $d($b)]);
+    $q = fn ($a, $b) => '/api/properties/alder-and-tide/quote?'.http_build_query(['room_id' => $id, 'check_in' => $d($a), 'check_out' => $d($b), 'guests' => 4]);
+    $this->getJson($cal(4, 13))->assertOk()->assertJsonPath('days.0.can_check_in', false)->assertJsonPath('days.1.price_cents', 12000)->assertJsonPath('days.3.price_cents', 18000)->assertJsonPath('days.9.can_check_in', false)->assertJsonPath('days.9.can_check_out', true)->assertJsonPath('max_check_in', $d(12))->assertJsonPath('max_check_out', $d(13));
+    $this->getJson($q(4, 5))->assertUnprocessable();
+    $this->getJson($q(6, 8))->assertOk()->assertJsonPath('offers.0.total_cents', 35000)->assertJsonPath('included_guests', 2)->assertJsonPath('included_guests_max', 3);
+    $this->getJson($q(12, 13))->assertOk();
+    $this->getJson($q(12, 14))->assertUnprocessable();
+    $c = Pricing::config(DB::table('room_types')->find($id));
+    $c['seasons'] = [['name' => 'Changeover day', 'start' => $d(8), 'end' => $d(8), 'days' => range(1, 7), 'type' => 'value_up', 'value' => 0, 'extra_type' => 'value_up', 'extra_value' => 0, 'closed_to_arrival' => true, 'closed_to_departure' => true]];
+    $this->patchJson("/api/admin/properties/alder-and-tide/rooms/$id/pricing", $c)->assertOk();
+    $this->getJson($q(8, 9))->assertUnprocessable();
+    $this->getJson($q(7, 8))->assertUnprocessable();
+    $this->getJson($q(7, 9))->assertOk();
+    $this->getJson($cal(7, 9))->assertOk()->assertJsonPath('days.1.closed_to_arrival', true)->assertJsonPath('days.1.closed_to_departure', true)->assertJsonPath('days.1.night_available', true);
+    $block = $this->postJson('/api/admin/properties/alder-and-tide/maintenance', ['resource_pool_id' => $pool, 'start_date' => $d(9), 'end_date' => $d(10), 'tokens' => 2, 'reason' => 'Closure'])->assertOk()->json('id');
+    $this->patchJson("/api/admin/properties/alder-and-tide/maintenance/$block", ['resource_pool_id' => $pool, 'start_date' => $d(9), 'end_date' => $d(10), 'tokens' => 3, 'reason' => 'Revised closure'])->assertOk();
+    $this->getJson($cal(9, 9))->assertOk()->assertJsonPath('days.0.available_units', 0);
+    $this->deleteJson("/api/admin/properties/alder-and-tide/maintenance/$block")->assertOk();
+    $this->getJson($cal(9, 9))->assertOk()->assertJsonPath('days.0.available_units', 1);
+    $this->patchJson("/api/admin/properties/alder-and-tide/rooms/$id/details", ['name' => 'Renamed villa', 'description' => 'New description', 'tokens_required' => 2, 'cancellation_policy_id' => $policy])->assertOk();
+    $plan = DB::table('rate_plans')->where('room_type_id', $id)->first();
+    $this->patchJson('/api/admin/properties/alder-and-tide/rate-plans/'.$plan->id, ['name' => 'Standard', 'discount_basis_points' => 0, 'minimum_nights' => 1, 'active' => false])->assertUnprocessable();
+    $offer = $this->getJson($q(10, 11))->assertOk()->json('offers.0');
+    $hold = $this->postJson('/api/properties/alder-and-tide/holds', ['room_id' => $id, 'rate_plan_id' => $offer['id'], 'check_in' => $d(10), 'check_out' => $d(11), 'guests' => 4, 'revision_id' => $offer['revision_id'], 'total_cents' => $offer['total_cents']])->assertCreated()->json();
+    $this->patchJson("/api/admin/properties/alder-and-tide/rooms/$id/details", ['name' => 'Renamed villa', 'description' => 'New description', 'tokens_required' => 1, 'cancellation_policy_id' => $policy])->assertConflict();
+    $c['max_advance_booking_days'] = 6;
+    $c['bookable_until_date'] = null;
+    $this->patchJson("/api/admin/properties/alder-and-tide/rooms/$id/pricing", $c)->assertOk();
+    $this->getJson($q(10, 11))->assertUnprocessable();
+    // Existing held/confirmed contracts survive a shortened window.
+    $this->withToken($hold['guest_token'])->postJson('/api/properties/alder-and-tide/reservation/confirm')->assertOk()->assertJsonPath('confirmed_address', '42 Fictional Palm Lane, Alder Coast (fictional)');
+    $this->withToken($hold['guest_token'])->postJson('/api/properties/alder-and-tide/reservation/cancel')->assertOk();
+    Sanctum::actingAs($manager);
+    $copy = $this->postJson('/api/admin/properties/alder-and-tide/rooms', [...$base, 'name' => 'Copy villa', 'copy_from' => $id])->assertOk()->json('id');
+    $this->assertDatabaseHas('room_types', ['id' => $copy, 'published' => false]);
+    $this->assertDatabaseMissing('reservations', ['room_type_id' => $copy]);
+    $this->assertDatabaseHas('rate_plans', ['room_type_id' => $copy]);
+    $this->deleteJson("/api/admin/properties/alder-and-tide/rooms/$id")->assertConflict();
+    $this->deleteJson("/api/admin/properties/alder-and-tide/rooms/$copy")->assertOk();
+    $this->assertDatabaseMissing('room_types', ['id' => $copy]);
+    $this->deleteJson("/api/admin/properties/alder-and-tide/pools/$pool")->assertConflict();
+    $this->getJson('/api/admin/properties/alder-and-tide/reservations/schedule?start_date='.$d(0).'&end_date='.$d(30))->assertOk();
+    $room = DB::table('room_types')->find($id);
+    $tail = DB::table('daily_rates')->where('room_type_id', $id)->max('night');
+    DB::table('daily_rates')->where('room_type_id', $id)->where('night', $tail)->delete();
+    $this->assertGreaterThan(0, Pricing::extend($room));
+    $this->assertDatabaseHas('daily_rates', ['room_type_id' => $id, 'night' => $tail]);
+
+});

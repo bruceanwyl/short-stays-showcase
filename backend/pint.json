@@ -1,0 +1,8 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "class_attributes_separation": false,
+        "no_blank_lines_after_phpdoc": false,
+        "control_structure_braces": true
+    }
+}
